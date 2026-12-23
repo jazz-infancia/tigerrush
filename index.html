@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE LAST ROAR – Operation: Safe Return</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Drone Aerial View Overlay -->
+  <div id="drone-overlay" class="hidden">
+    <div class="drone-banner">🛸 DRONE RECON ACTIVE — Tracking Footprints &amp; Predicted Tiger Path</div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <!-- Left: Stress & Public Safety & Drone -->
+      <div class="glass-card meters-group">
+        <div class="meter-row">
+          <div class="meter-label">
+            <span>🐯 Tiger Stress</span>
+            <span id="stress-text">20% (Calm)</span>
+          </div>
+          <div class="meter-track">
+            <div id="stress-bar" class="meter-fill" style="width: 20%; background: #4ade80;"></div>
+          </div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-label">
+            <span>🏘️ Public Safety</span>
+            <span id="safety-text">85%</span>
+          </div>
+          <div class="meter-track">
+            <div id="safety-bar" class="meter-fill" style="width: 85%; background: #34d399;"></div>
+          </div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-label">
+            <span>🛸 Drone Battery</span>
+            <span id="drone-text">100%</span>
+          </div>
+          <div class="meter-track">
+            <div id="drone-bar" class="meter-fill" style="width: 100%; background: #38bdf8;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: 3-Minute Timer & Phase -->
+      <div class="glass-card timer-card">
+        <div id="timer-value" class="timer-value">03:00</div>
+        <div id="phase-badge" class="phase-badge">0:00–0:30 • FIND</div>
+        <div id="phase-sub" class="phase-sub">Press F for Drone Scan &amp; follow footprints</div>
+      </div>
+
+      <!-- Right: Checkpoints, Weather, Minimap -->
+      <div class="hud-right">
+        <div class="status-pills">
+          <div class="pill">
+            <span>Corridor:</span>
+            <span class="checkpoint-dots">
+              <span id="cp-dot-0" class="cp-dot"></span>
+              <span id="cp-dot-1" class="cp-dot"></span>
+              <span id="cp-dot-2" class="cp-dot"></span>
+            </span>
+          </div>
+          <div class="pill"><span>Score:</span> <span id="score-text">0</span></div>
+          <div class="pill" id="weather-pill">🌤️ Dusk</div>
+        </div>
+        <canvas id="minimap" width="156" height="156"></canvas>
+      </div>
+    </div>
+
+    <div id="pointer-hint" class="pointer-hint">Click anywhere on the 3D view to lock mouse look (or drag to look) • Esc to unlock</div>
+    <div id="reticle"></div>
+    <div id="interact-prompt" class="hidden"></div>
+
+    <!-- Split-Second Emergency Card -->
+    <div id="emergency-panel" class="hidden">
+      <div id="emergency-title" class="emergency-title">⚠️ EMERGENCY ALERT</div>
+      <div id="emergency-desc" class="emergency-desc"></div>
+      <div class="emergency-actions">
+        <button id="em-btn-1" class="em-btn"></button>
+        <button id="em-btn-2" class="em-btn"></button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="controls-strip">
+        <div class="ctrl-chip"><b>↑ ↓ ← → / WASD</b> Move</div>
+        <div class="ctrl-chip"><b>Shift</b> Run</div>
+        <div class="ctrl-chip"><b>Mouse</b> Look</div>
+        <div class="ctrl-chip"><b>E</b> Interact / Guide / Build</div>
+        <div class="ctrl-chip"><b>F</b> Drone Scan</div>
+        <div class="ctrl-chip"><b>Q</b> Sound Lure</div>
+      </div>
+      <div id="alert-feed" class="alert-feed"></div>
+    </div>
+  </div>
+
+  <!-- 1. Loading Screen -->
+  <div id="loading-screen" class="loading-backdrop">
+    <div class="loading-bg"></div>
+    <div class="loading-content">
+      <div class="loading-eyebrow">CHENNAI WILDLIFE RESCUE • 3-MINUTE 3D MISSION</div>
+      <h1 class="loading-title">THE LAST ROAR</h1>
+      <p class="loading-tagline">Save the people. Calm the tiger. Guide it home.</p>
+      <div class="loading-bar-wrap">
+        <div id="loading-bar-fill" class="loading-bar-fill"></div>
+      </div>
+      <div id="loading-status" class="loading-status">Initializing Chennai Forest Reserve...</div>
+    </div>
+  </div>
+
+  <!-- 2. Guiding Page (Image-Based Step-by-Step Guide) -->
+  <div id="start-modal" class="modal-backdrop hidden">
+    <div class="modal-card intro-card">
+      <div class="intro-hero">
+        <img src="/images/hero.jpg" alt="The Last Roar Chennai Forest Rescue" class="intro-hero-img" />
+        <div class="intro-hero-overlay">
+          <span class="brand-tag">🐯 THE LAST ROAR • FIELD MISSION GUIDE</span>
+          <h1>HOW TO GUIDE THE TIGER HOME</h1>
+          <p class="hero-sub">You can't control the tiger—protect people, calm the wild, and build a safe route to the Sanctuary.</p>
+        </div>
+      </div>
+
+      <div class="steps-header">
+        <span>STEP-BY-STEP HOW TO PLAY</span>
+        <span class="win-mini">WIN: 3 Checkpoints + Sanctuary • Safety &gt; 50% • Stress &lt; 80%</span>
+      </div>
+
+      <div class="steps-visual-grid">
+        <div class="step-card">
+          <div class="step-img-wrap">
+            <img src="/images/step1.jpg" alt="Step 1: Find the tiger with drone" />
+            <span class="step-num">STEP 1</span>
+            <span class="step-key">Press F</span>
+          </div>
+          <div class="step-body">
+            <h3>1. Find the Tiger</h3>
+            <p>Launch Drone Scan to spot glowing footprints &amp; predicted path.</p>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-img-wrap">
+            <img src="/images/step2.jpg" alt="Step 2: Protect residents and block roads" />
+            <span class="step-num">STEP 2</span>
+            <span class="step-key">Press E</span>
+          </div>
+          <div class="step-body">
+            <h3>2. Protect &amp; Block</h3>
+            <p>Place orange barricades on roads &amp; guide villagers to safety.</p>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-img-wrap">
+            <img src="/images/step3.jpg" alt="Step 3: Calm tiger and light checkpoints" />
+            <span class="step-num">STEP 3</span>
+            <span class="step-key">E / Q</span>
+          </div>
+          <div class="step-body">
+            <h3>3. Calm &amp; Guide</h3>
+            <p>Deploy blue water stations, sound lures, &amp; all 3 green beacons.</p>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-img-wrap">
+            <img src="/images/step4.jpg" alt="Step 4: Safe return into sanctuary" />
+            <span class="step-num">STEP 4</span>
+            <span class="step-key">03:00</span>
+          </div>
+          <div class="step-body">
+            <h3>4. Safe Return</h3>
+            <p>Escort the calm tiger into the Sanctuary Gate to win!</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="intro-controls-bar">
+        <span class="ic-item"><span class="keycap">↑ ↓ ← →</span> Move <small>(or WASD)</small></span>
+        <span class="ic-item"><span class="keycap">Shift</span> Run</span>
+        <span class="ic-item"><span class="keycap">Mouse</span> Look</span>
+        <span class="ic-item"><span class="keycap">E</span> Interact</span>
+        <span class="ic-item"><span class="keycap">F</span> Drone</span>
+        <span class="ic-item"><span class="keycap">Q</span> Sound Lure</span>
+      </div>
+
+      <button id="guide-next-btn" class="primary-btn">CONTINUE TO HOME &amp; SELECT RANGER →</button>
+    </div>
+  </div>
+
+  <!-- 3. Home Page (Character Selection) -->
+  <div id="home-modal" class="modal-backdrop hidden">
+    <div class="modal-card home-card">
+      <div class="home-header">
+        <div>
+          <span class="brand-tag">🐯 THE LAST ROAR • COMMAND HOME</span>
+          <h1>CHOOSE YOUR RESCUE OFFICER</h1>
+          <p class="lead" style="margin-bottom: 0;">Select your specialist before deploying to the Chennai forest outskirts.</p>
+        </div>
+        <button id="back-to-guide-btn" class="secondary-btn">📖 View Guide</button>
+      </div>
+
+      <div class="char-grid" id="char-grid">
+        <button type="button" class="char-card selected" data-char="arjun">
+          <div class="char-avatar rainy-bg" style="background: linear-gradient(155deg, #273b2c, #4b5c34 55%, #16241a);">
+            <svg viewBox="0 0 120 110" width="112" height="104" aria-hidden="true">
+              <defs>
+                <linearGradient id="arjunCoat" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#7c824c"/><stop offset="100%" stop-color="#4e542e"/>
+                </linearGradient>
+              </defs>
+              <!-- Shoulders & Collar -->
+              <path d="M18 110 C20 79 40 72 60 72 C80 72 100 79 102 110 Z" fill="url(#arjunCoat)" stroke="#1b2213" stroke-width="2"/>
+              <path d="M44 73 L60 92 L76 73" fill="#323d23" stroke="#1b2213" stroke-width="1.5"/>
+              <rect x="49" y="61" width="22" height="16" rx="6" fill="#c98b5b"/>
+              <!-- Anime Face & Jawline -->
+              <path d="M38 35 C38 18 82 18 82 35 C82 54 71 66 60 68 C49 66 38 54 38 35 Z" fill="#d99d6e" stroke="#2a1d14" stroke-width="1.8"/>
+              <!-- Anime Eyes & Brows -->
+              <path d="M44 38 Q49 35 55 38" stroke="#1f1510" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+              <path d="M65 38 Q71 35 76 38" stroke="#1f1510" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+              <ellipse cx="49.5" cy="44" rx="4.2" ry="4.8" fill="#ffffff"/>
+              <ellipse cx="70.5" cy="44" rx="4.2" ry="4.8" fill="#ffffff"/>
+              <circle cx="50" cy="44.2" r="2.7" fill="#2b1b12"/>
+              <circle cx="70" cy="44.2" r="2.7" fill="#2b1b12"/>
+              <circle cx="48.8" cy="42.8" r="1" fill="#ffffff"/>
+              <circle cx="68.8" cy="42.8" r="1" fill="#ffffff"/>
+              <path d="M55 56 Q60 59 65 56" stroke="#854d34" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+              <!-- Hair + Ranger Cap -->
+              <path d="M36 33 L42 26 L48 33 L55 24 L62 32 L70 25 L78 33 L84 31 C83 18 37 18 36 33 Z" fill="#241914"/>
+              <path d="M34 25 Q60 8 86 25 L82 14 Q60 3 38 14 Z" fill="#3b4d2b" stroke="#1b2213" stroke-width="1.8"/>
+              <path d="M32 25 Q60 31 89 24 L86 28 Q60 35 34 28 Z" fill="#27361c"/>
+              <circle cx="60" cy="18" r="3" fill="#fbbf24"/>
+            </svg>
+            <span class="char-tag">FIELD TRACKER</span>
+          </div>
+          <h3>Ranger Arjun</h3>
+          <p class="char-perk">+20% Faster Movement &amp; Extended Footprint Sense</p>
+          <div class="char-stats">
+            <span>Speed: ★★★★★</span>
+            <span>Calm: ★★★☆☆</span>
+          </div>
+        </button>
+
+        <button type="button" class="char-card" data-char="meera">
+          <div class="char-avatar rainy-bg" style="background: linear-gradient(155deg, #0d5c56, #134e4a 55%, #0a2926);">
+            <svg viewBox="0 0 120 110" width="112" height="104" aria-hidden="true">
+              <!-- Ponytail & Back Hair -->
+              <path d="M74 34 Q96 42 90 76 Q82 62 74 52 Z" fill="#1d1716" stroke="#0d0a09" stroke-width="1.6"/>
+              <!-- Jacket -->
+              <path d="M18 110 C22 79 40 72 60 72 C80 72 98 79 102 110 Z" fill="#0f766e" stroke="#093834" stroke-width="2"/>
+              <path d="M46 73 L60 95 L74 73" fill="#34d399" opacity="0.85"/>
+              <rect x="51" y="61" width="18" height="16" rx="6" fill="#d39669"/>
+              <!-- Anime Face -->
+              <path d="M39 36 C39 18 81 18 81 36 C81 54 70 65 60 67 C50 65 39 54 39 36 Z" fill="#e0a67a" stroke="#2c1d15" stroke-width="1.8"/>
+              <!-- Anime Eyes & Lashes -->
+              <path d="M43 40 Q49 35 55 40" stroke="#181210" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+              <path d="M65 40 Q71 35 77 40" stroke="#181210" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+              <ellipse cx="49" cy="44" rx="4.5" ry="5.2" fill="#ffffff"/>
+              <ellipse cx="71" cy="44" rx="4.5" ry="5.2" fill="#ffffff"/>
+              <circle cx="49.5" cy="44.5" r="3" fill="#1c3b2f"/>
+              <circle cx="70.5" cy="44.5" r="3" fill="#1c3b2f"/>
+              <circle cx="48" cy="42.5" r="1.2" fill="#ffffff"/>
+              <circle cx="69" cy="42.5" r="1.2" fill="#ffffff"/>
+              <path d="M55 56 Q60 60 65 56" stroke="#9e5544" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+              <!-- Hair Bangs -->
+              <path d="M35 38 C34 15 86 15 85 38 C80 28 71 25 63 32 C56 24 45 26 35 38 Z" fill="#1d1716"/>
+            </svg>
+            <span class="char-tag">WILDLIFE BIOLOGIST</span>
+          </div>
+          <h3>Dr. Meera</h3>
+          <p class="char-perk">Calming Aura (-35% Tiger Stress) &amp; Gentler Sound Lures</p>
+          <div class="char-stats">
+            <span>Speed: ★★★☆☆</span>
+            <span>Calm: ★★★★★</span>
+          </div>
+        </button>
+
+        <button type="button" class="char-card" data-char="vikram">
+          <div class="char-avatar rainy-bg" style="background: linear-gradient(155deg, #1e3a8a, #1e293b 55%, #09111f);">
+            <svg viewBox="0 0 120 110" width="112" height="104" aria-hidden="true">
+              <!-- Tactical Jacket -->
+              <path d="M18 110 C20 79 40 72 60 72 C80 72 100 79 102 110 Z" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+              <path d="M44 73 L60 92 L76 73" fill="#0f172a"/>
+              <circle cx="60" cy="96" r="4.5" fill="#38bdf8"/>
+              <rect x="49" y="61" width="22" height="16" rx="6" fill="#be8154"/>
+              <!-- Anime Face -->
+              <path d="M38 35 C38 18 82 18 82 35 C82 54 71 66 60 68 C49 66 38 54 38 35 Z" fill="#cf9265" stroke="#231710" stroke-width="1.8"/>
+              <!-- Spiky Anime Hair -->
+              <path d="M34 34 L39 16 L49 24 L58 11 L67 23 L79 15 L86 34 C80 24 68 23 60 28 C51 22 40 24 34 34 Z" fill="#0f172a"/>
+              <!-- Cyan AR Visor + Eyes -->
+              <rect x="41" y="38" width="38" height="11" rx="4" fill="#0ea5e9" fill-opacity="0.45" stroke="#38bdf8" stroke-width="1.6"/>
+              <circle cx="49" cy="43.5" r="2.4" fill="#0f172a"/>
+              <circle cx="71" cy="43.5" r="2.4" fill="#0f172a"/>
+              <circle cx="48" cy="42.5" r="0.9" fill="#e0f2fe"/>
+              <circle cx="70" cy="42.5" r="0.9" fill="#e0f2fe"/>
+              <path d="M55 57 Q60 58.5 66 56" stroke="#7c4732" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            </svg>
+            <span class="char-tag">DRONE SPECIALIST</span>
+          </div>
+          <h3>Capt. Vikram</h3>
+          <p class="char-perk">+40% Drone Battery Life &amp; Faster Battery Recharge</p>
+          <div class="char-stats">
+            <span>Drone: ★★★★★</span>
+            <span>Speed: ★★★★☆</span>
+          </div>
+        </button>
+      </div>
+
+      <button id="start-btn" class="primary-btn">DEPLOY ON 3-MINUTE RESCUE MISSION</button>
+    </div>
+  </div>
+
+  <!-- 4. End Screen (Game Over with Replay / Exit) -->
+  <div id="end-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="gameover-banner">GAME OVER</div>
+      <span id="end-badge" class="brand-tag">MISSION COMPLETE</span>
+      <h1 id="end-title">Safe Return Achieved!</h1>
+      <p id="end-summary" class="lead"></p>
+
+      <div class="score-grid">
+        <div class="score-tile">
+          <div class="lbl">Final Score</div>
+          <div id="final-score" class="val">0</div>
+        </div>
+        <div class="score-tile">
+          <div class="lbl">Time Remaining</div>
+          <div id="final-time" class="val">00:00</div>
+        </div>
+        <div class="score-tile">
+          <div class="lbl">Public Safety</div>
+          <div id="final-safety" class="val">0%</div>
+        </div>
+        <div class="score-tile">
+          <div class="lbl">Tiger Stress</div>
+          <div id="final-stress" class="val">0%</div>
+        </div>
+      </div>
+
+      <div class="end-actions">
+        <button id="restart-btn" class="primary-btn">🔄 REPLAY MISSION</button>
+        <button id="exit-home-btn" class="secondary-btn end-exit-btn">🏠 EXIT TO HOME</button>
+      </div>
+    </div>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
